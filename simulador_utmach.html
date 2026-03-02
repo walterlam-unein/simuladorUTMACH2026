@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examen de Admisión UTMACH - Nivel Avanzado</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- MathJax para renderizado de ecuaciones -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+                svg: {
+                fontCache: 'global'
+            }
+        };
+    </script>
+    <script type="text/javascript" id="MathJax-script" async
+      src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .option-card { transition: all 0.2s ease; }
+        .option-card:hover:not(.disabled) { border-color: #2563eb; background-color: #eff6ff; }
+        .selected { border-color: #2563eb; background-color: #dbeafe; ring: 2px; ring-color: #2563eb; }
+        .correct-row { border-left: 4px solid #10b981; background-color: #f0fdf4; }
+        .incorrect-row { border-left: 4px solid #ef4444; background-color: #fef2f2; }
+        /* Evitar que MathJax rompa el layout */
+        .mjx-chtml { font-size: 110% !important; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-blue-900 text-white p-4 shadow-xl sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto flex flex-col md:flex-row justify-between items-center">
+            <div class="text-center md:text-left">
+                <h1 class="text-xl font-black uppercase tracking-tighter">UNIVERSIDAD TÉCNICA DE MACHALA</h1>
+                <p class="text-xs font-bold text-blue-300">CEDECENTER MACHALA PREUNIVERSITARIO - SIMULADOR FINAL</p>
+            </div>
+            <div class="mt-3 md:mt-0 flex items-center gap-4">
+                <div class="bg-white/10 px-4 py-1 rounded text-xs uppercase font-bold">Tiempo Restante</div>
+                <div class="bg-red-600 px-4 py-2 rounded-lg font-mono text-2xl font-bold shadow-inner" id="timer">50:00</div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto p-4 mt-6">
+        <!-- Progress Bar -->
+        <div id="progress-container" class="mb-6">
+            <div class="flex justify-between mb-2 text-sm font-bold text-gray-600">
+                <span id="progress-text">Pregunta 1 de 50</span>
+                <span id="percentage">0%</span>
+            </div>
+            <div class="w-full bg-gray-300 rounded-full h-3">
+                <div id="progress-bar" class="bg-blue-600 h-3 rounded-full transition-all duration-500" style="width: 2%"></div>
+            </div>
+        </div>
+
+        <!-- Question Container -->
+        <div id="quiz-container" class="bg-white rounded-2xl shadow-2xl p-6 md:p-10 border border-gray-200">
+            <div id="question-content">
+                <div id="question-category" class="inline-block px-4 py-1 rounded-full text-xs font-black bg-blue-100 text-blue-800 mb-6 uppercase tracking-widest">CATEGORÍA</div>
+                <h2 id="question-text" class="text-2xl font-bold text-gray-800 mb-8 leading-snug">Cargando...</h2>
+                
+                <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Options -->
+                </div>
+            </div>
+
+            <div class="mt-10 pt-6 border-t border-gray-100 flex justify-end">
+                <button id="next-btn" disabled class="bg-blue-700 text-white px-10 py-4 rounded-xl font-black uppercase tracking-widest disabled:bg-gray-300 disabled:cursor-not-allowed hover:bg-blue-800 transition-all transform active:scale-95 shadow-lg">
+                    Confirmar y Siguiente
+                </button>
+            </div>
+        </div>
+
+        <!-- Advanced Results Screen -->
+        <div id="results-container" class="hidden space-y-6 pb-12">
+            <div class="bg-white rounded-2xl shadow-xl p-8 text-center border-b-8 border-blue-900">
+                <h2 class="text-3xl font-black text-gray-800 mb-2 uppercase">Resultados Finales</h2>
+                <p class="text-gray-500 font-medium mb-6 uppercase tracking-widest italic">Cedecenter Machala</p>
+                
+                <div class="flex justify-center items-baseline gap-2 mb-6">
+                    <span class="text-7xl font-black text-blue-700" id="final-score">0</span>
+                    <span class="text-3xl font-bold text-gray-400">/ 50</span>
+                </div>
+
+                <div id="final-message" class="text-lg font-bold p-4 rounded-lg mb-8"></div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                    <div class="bg-green-50 p-4 rounded-xl border border-green-100">
+                        <p class="text-xs font-bold text-green-600 uppercase">Aciertos</p>
+                        <p class="text-3xl font-black text-green-700" id="correct-count">0</p>
+                    </div>
+                    <div class="bg-red-50 p-4 rounded-xl border border-red-100">
+                        <p class="text-xs font-bold text-red-600 uppercase">Errores</p>
+                        <p class="text-3xl font-black text-red-700" id="incorrect-count">0</p>
+                    </div>
+                    <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                        <p class="text-xs font-bold text-blue-600 uppercase">Efectividad</p>
+                        <p class="text-3xl font-black text-blue-700" id="eff-percent">0%</p>
+                    </div>
+                    <div class="bg-purple-50 p-4 rounded-xl border border-purple-100">
+                        <p class="text-xs font-bold text-purple-600 uppercase">Estado</p>
+                        <p class="text-xl font-black text-purple-700" id="pass-status">-</p>
+                    </div>
+                </div>
+                
+                <button onclick="location.reload()" class="bg-gray-900 text-white px-8 py-3 rounded-xl font-bold hover:bg-black transition-colors shadow-lg">Reiniciar Examen</button>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-xl p-6 overflow-hidden border border-gray-200">
+                <h3 class="text-xl font-black text-gray-800 mb-6 border-b pb-4 uppercase tracking-tighter">Reporte de Retroalimentación</h3>
+                <div id="review-list" class="space-y-4">
+                    <!-- List of questions with answers -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const quizData = [
+            // SUCESIONES COMPLEJAS (FIBONACCI, ESPEJO, ALTERNADAS)
+            { cat: "Numérico - Fibonacci", q: "Determine el término que sigue en la serie: $2, 3, 5, 8, 13, 21, \\dots$", o: ["29", "34", "31", "44"], a: 1 },
+            { cat: "Numérico - Espejo", q: "Si la serie es $12, 21, 34, 43, 56, \\dots$ ¿Qué número sigue?", o: ["65", "67", "59", "71"], a: 0 },
+            { cat: "Numérico - Alternada", q: "Encuentre el valor de $x$: $4, 10, 8, 14, 12, 18, x$", o: ["24", "16", "22", "20"], a: 1 },
+            { cat: "Exponentes", q: "Calcule el valor simplificado de: $$\\frac{3^2 \\cdot 3^4}{(3^3)^2}$$", o: ["$3$", "$9$", "$1$", "$27$"], a: 2 },
+            { cat: "Logaritmos", q: "Resuelva para $x$: $\\log_{x}(81) = 4$", o: ["$9$", "$3$", "$20.25$", "$4$"], a: 1 },
+            { cat: "Geometría - Polígonos", q: "Calcule el área de un hexágono regular de lado $6 \\text{ cm}$ y apotema $5.2 \\text{ cm}$:", o: ["$93.6 \\text{ cm}^2$", "$187.2 \\text{ cm}^2$", "$31.2 \\text{ cm}^2$", "$46.8 \\text{ cm}^2$"], a: 0 },
+            { cat: "Trigonometría", q: "Si $\\cos(\\alpha) = \\frac{4}{5}$ en un triángulo rectángulo, ¿cuál es el valor de $\\tan(\\alpha)$?", o: ["$\\frac{3}{4}$", "$\\frac{3}{5}$", "$\\frac{5}{4}$", "$\\frac{4}{3}$"], a: 0 },
+            { cat: "Razonamiento Lógico", q: "Si el ayer del anteayer de mañana es lunes, ¿qué día es hoy?", o: ["Lunes", "Martes", "Miércoles", "Jueves"], a: 2 },
+            { cat: "Razonamiento Verbal", q: "Elija el término que NO pertenece al grupo: Ósmosis, Mitosis, Meiosis, Metástasis, Fotosíntesis", o: ["Metástasis", "Ósmosis", "Fotosíntesis", "Mitosis"], a: 0 },
+            { cat: "Abstracto - Rotación", q: "Una figura gira $45^\\circ$ en sentido horario, luego $135^\\circ$ antihorario. ¿Cuál es el giro neto resultante?", o: ["$90^\\circ$ Horario", "$180^\\circ$", "$90^\\circ$ Antihorario", "$45^\\circ$ Horario"], a: 2 },
+            
+            // Más ejercicios de nivel avanzado
+            { cat: "Numérico - Potencias", q: "¿Cuál es el doble de $2^{10}$?", o: ["$2^{20}$", "$4^{10}$", "$2^{11}$", "$2^{12}$"], a: 2 },
+            { cat: "Lógico - Parentesco", q: "¿Qué es de mí el abuelo del padre del hijo de mi hermano?", o: ["Mi padre", "Mi abuelo", "Mi bisabuelo", "Mi tío"], a: 1 },
+            { cat: "Geometría - Áreas", q: "Calcule el área sobrante de un cuadrado de lado $20$ si se le resta un círculo inscrito de radio $10$:", o: ["$100 - 25\\pi$", "$400 - 100\\pi$", "$100 - 10\\pi$", "$200 - 50\\pi$"], a: 1 },
+            { cat: "Verbal - Analogía", q: "PERFORAR : AGUJA ::", o: ["CORTAR : TIJERA", "ESCRIBIR : PAPEL", "PINTAR : BROCHA", "ARAR : TIERRA"], a: 0 },
+            { cat: "Numérico - Fibonacci", q: "Complete la secuencia: $1, 1, 2, 3, 5, 8, 13, x, 34$", o: ["$20$", "$21$", "$25$", "$19$"], a: 1 },
+            { cat: "Abstracto - Espejo", q: "Si reflejamos la palabra 'UTMACH' en un espejo horizontal (eje X), ¿qué letra mantiene su apariencia original?", o: ["U", "M", "A", "H"], a: 3 },
+            { cat: "Logaritmos", q: "Reduzca la expresión: $\\log(20) + \\log(5)$", o: ["$\\log(25)$", "$2$", "$1$", "$100$"], a: 1 },
+            { cat: "Polígonos", q: "Determine el número total de diagonales de un decágono:", o: ["$35$", "$45$", "$50$", "$30$"], a: 0 },
+            { cat: "Trigonometría", q: "El valor exacto de $\\sin(60^\\circ) + \\cos(30^\\circ)$ es:", o: ["$1$", "$\\sqrt{3}$", "$\\sqrt{2}$", "$0.5$"], a: 1 },
+            { cat: "Numérico - Alternada", q: "Serie: $100, 2, 50, 4, 25, 8, x$. Halle el valor de $x$:", o: ["$12.5$", "$12$", "$10$", "$16$"], a: 0 },
+            
+            { cat: "Lógico", q: "Si $P > Q$, y $R < Q$. ¿Cuál de las siguientes afirmaciones es correcta?", o: ["$P < R$", "$Q$ es el mayor", "$R$ es el menor", "$P = R$"], a: 2 },
+            { cat: "Numérico", q: "Halle el resultado de: $\\sqrt{\\sqrt{2^{16}}}$", o: ["$2^4$", "$2^8$", "$2^2$", "$2$"], a: 0 },
+            { cat: "Geometría", q: "Perímetro de un rombo cuya diagonal mayor es $12$ y diagonal menor es $9$ (lado $7.5 \\text{ cm}$):", o: ["$15 \\text{ cm}$", "$30 \\text{ cm}$", "$22.5 \\text{ cm}$", "$60 \\text{ cm}$"], a: 1 },
+            { cat: "Verbal", q: "Elija el antónimo de 'Pusilánime':", o: ["Cobarde", "Miedoso", "Valiente", "Pequeño"], a: 2 },
+            { cat: "Abstracto", q: "Siga la secuencia de polígonos por número de lados: Triángulo, Cuadrado, Pentágono, ...", o: ["Hexágono", "Heptágono", "Círculo", "Rombo"], a: 0 },
+            { cat: "Logaritmos", q: "Si $\\log_{3}(x) = -2$, determine $x$:", o: ["$-6$", "$\\frac{1}{9}$", "$9$", "$\\frac{1}{6}$"], a: 1 },
+            { cat: "Exponentes", q: "Simplifique la expresión: $(a^2 b^3)^2$", o: ["$a^4 b^6$", "$a^4 b^5$", "$a^2 b^6$", "$a^4 b^9$"], a: 0 },
+            { cat: "Numérico - Espejo", q: "Serie con patrón de inversión: $14, 41, 25, 52, 36, \\dots$", o: ["$63$", "$36$", "$47$", "$74$"], a: 0 },
+            { cat: "Polígonos", q: "Un ángulo interno de un polígono regular mide $144^\\circ$. ¿Cuántos lados tiene?", o: ["$8$", "$10$", "$12$", "$15$"], a: 1 },
+            { cat: "Trigonometría", q: "En el círculo unitario, ¿en qué cuadrante el seno es positivo y el coseno es negativo?", o: ["I Cuadrante", "II Cuadrante", "III Cuadrante", "IV Cuadrante"], a: 1 },
+            { cat: "Lógico", q: "Juan es más alto que Pedro. Pedro es más bajo que Luis. Luis es más bajo que Juan. ¿Quién es el más alto?", o: ["Juan", "Pedro", "Luis", "Son iguales"], a: 0 },
+            { cat: "Verbal - Analogía", q: "BALANZA : JUSTICIA ::", o: ["CORAZÓN : AMOR", "BLANCO : PAZ", "PALOMA : GUERRA", "LIBRO : SABIDURÍA"], a: 0 },
+            { cat: "Numérico", q: "Calcule el $30\\%$ del $20\\%$ de $1000$:", o: ["$600$", "$60$", "$6$", "$120$"], a: 1 },
+            { cat: "Geometría", q: "Lado de un cuadrado cuya área es $144 \\text{ cm}^2$:", o: ["$12$", "$14$", "$24$", "$72$"], a: 0 },
+            { cat: "Abstracto", q: "Si se dobla un papel cuadrado por sus diagonales, ¿cuántos triángulos iguales se observan?", o: ["$2$", "$4$", "$8$", "$6$"], a: 1 },
+            { cat: "Logaritmos", q: "El valor de $\\log_{10}(0.001)$ es:", o: ["$3$", "$-3$", "$2$", "$-2$"], a: 1 },
+            { cat: "Exponentes", q: "Si $5^{x+1} = 125$, ¿cuánto vale $x$?", o: ["$2$", "$3$", "$1$", "$4$"], a: 0 },
+            { cat: "Polígonos", q: "Área aproximada de un triángulo equilátero de lado $4$ cm: ($A = \\frac{s^2\\sqrt{3}}{4}$)", o: ["$6.93 \\text{ cm}^2$", "$8.00 \\text{ cm}^2$", "$4.00 \\text{ cm}^2$", "$12.00 \\text{ cm}^2$"], a: 0 },
+            { cat: "Trigonometría", q: "La función recíproca de la tangente es:", o: ["Seno", "Coseno", "Cotangente", "Secante"], a: 2 },
+            { cat: "Numérico", q: "En la serie de Fibonacci, ¿qué número sigue a $89$?", o: ["$134$", "$144$", "$124$", "$154$"], a: 1 },
+            { cat: "Lógico", q: "Si todos los mamíferos tienen pulmones y el delfín es mamífero, se concluye:", o: ["El delfín no tiene branquias", "El delfín tiene pulmones", "El delfín respira bajo el agua", "Todos los mamíferos son delfines"], a: 1 },
+            { cat: "Verbal", q: "Sinónimo de 'Filántropo':", o: ["Egoísta", "Altruista", "Mezquino", "Avaro"], a: 1 },
+            { cat: "Numérico", q: "Un artículo de $100$ sube un $10\\%$ y luego baja un $10\\%$. El precio final es:", o: ["$100$", "$99$", "$101$", "$110$"], a: 1 },
+            { cat: "Geometría", q: "¿Cuánto mide cada ángulo externo de un octágono regular?", o: ["$45^\\circ$", "$60^\\circ$", "$90^\\circ$", "$135^\\circ$"], a: 0 },
+            { cat: "Abstracto", q: "Una rotación de $270^\\circ$ antihorario equivale a una rotación de:", o: ["$90^\\circ$ Horario", "$90^\\circ$ Antihorario", "$180^\\circ$ Horario", "$45^\\circ$ Horario"], a: 0 },
+            { cat: "Logaritmos", q: "Resuelva: $\\log_{2}(x^2) = 6$", o: ["$4$", "$8$", "$16$", "$64$"], a: 1 },
+            { cat: "Exponentes", q: "Calcule: $(2^3)^2 - 2^3 \\cdot 2^2$", o: ["$32$", "$64$", "$0$", "$16$"], a: 0 },
+            { cat: "Polígonos", q: "Un dodecágono regular tiene un total de lados igual a:", o: ["$10$", "$12$", "$14$", "$20$"], a: 1 },
+            { cat: "Trigonometría", q: "Valor de $\\cos(180^\\circ)$:", o: ["$1$", "$0$", "$-1$", "$0.5$"], a: 2 },
+            { cat: "Numérico", q: "Si 5 obreros tardan 12 días, ¿cuánto tardan 10 obreros en la misma obra?", o: ["$24$ días", "$6$ días", "$10$ días", "$8$ días"], a: 1 }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let selectedOption = null;
+        let timeLeft = 50 * 60;
+        let timerInterval;
+        let userAnswers = [];
+
+        const timerEl = document.getElementById('timer');
+        const questionTextEl = document.getElementById('question-text');
+        const questionCatEl = document.getElementById('question-category');
+        const optionsContainerEl = document.getElementById('options-container');
+        const nextBtn = document.getElementById('next-btn');
+        const progressBarEl = document.getElementById('progress-bar');
+        const resultsContainer = document.getElementById('results-container');
+        const quizContainer = document.getElementById('quiz-container');
+        const reviewListEl = document.getElementById('review-list');
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                const min = Math.floor(timeLeft / 60);
+                const sec = timeLeft % 60;
+                timerEl.textContent = `${min.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
+                if (timeLeft <= 0) { clearInterval(timerInterval); finishQuiz(); }
+                timeLeft--;
+            }, 1000);
+        }
+
+        function loadQuestion() {
+            const data = quizData[currentQuestion];
+            selectedOption = null;
+            nextBtn.disabled = true;
+            
+            questionCatEl.textContent = data.cat;
+            questionTextEl.innerHTML = data.q;
+            optionsContainerEl.innerHTML = '';
+
+            data.o.forEach((opt, i) => {
+                const btn = document.createElement('div');
+                btn.className = "option-card border-2 border-gray-200 rounded-xl p-5 cursor-pointer flex items-center hover:shadow-md bg-white";
+                btn.innerHTML = `
+                    <span class="w-10 h-10 flex items-center justify-center rounded-lg bg-blue-50 text-blue-700 font-black mr-4 border border-blue-100 flex-shrink-0">${String.fromCharCode(65+i)}</span>
+                    <span class="text-gray-700 font-bold text-lg">${opt}</span>
+                `;
+                btn.onclick = () => {
+                    selectedOption = i;
+                    document.querySelectorAll('.option-card').forEach(el => el.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    nextBtn.disabled = false;
+                };
+                optionsContainerEl.appendChild(btn);
+            });
+
+            const prog = ((currentQuestion + 1) / quizData.length) * 100;
+            progressBarEl.style.width = `${prog}%`;
+            document.getElementById('progress-text').textContent = `Pregunta ${currentQuestion + 1} de ${quizData.length}`;
+            document.getElementById('percentage').textContent = `${Math.round(prog)}%`;
+
+            // Forzar a MathJax a procesar la nueva pregunta
+            if (window.MathJax) {
+                MathJax.typesetPromise();
+            }
+        }
+
+        nextBtn.onclick = () => {
+            userAnswers.push(selectedOption);
+            if (selectedOption === quizData[currentQuestion].a) score++;
+            
+            currentQuestion++;
+            if (currentQuestion < quizData.length) loadQuestion();
+            else finishQuiz();
+        };
+
+        function finishQuiz() {
+            clearInterval(timerInterval);
+            quizContainer.classList.add('hidden');
+            document.getElementById('progress-container').classList.add('hidden');
+            resultsContainer.classList.remove('hidden');
+
+            const perf = (score / quizData.length) * 100;
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('correct-count').textContent = score;
+            document.getElementById('incorrect-count').textContent = quizData.length - score;
+            document.getElementById('eff-percent').textContent = `${Math.round(perf)}%`;
+            
+            const passStatus = document.getElementById('pass-status');
+            const msg = document.getElementById('final-message');
+
+            if (perf >= 80) {
+                passStatus.textContent = "ALTO NIVEL";
+                msg.textContent = "¡EXCELENTE! Tienes un perfil altamente competitivo para la UTMACH.";
+                msg.className = "text-lg font-bold p-4 rounded-lg mb-8 bg-green-100 text-green-800 border border-green-200";
+            } else if (perf >= 60) {
+                passStatus.textContent = "EN PROCESO";
+                msg.textContent = "Buen desempeño. Ajusta los errores detectados en la revisión.";
+                msg.className = "text-lg font-bold p-4 rounded-lg mb-8 bg-blue-100 text-blue-800 border border-blue-200";
+            } else {
+                passStatus.textContent = "POR MEJORAR";
+                msg.textContent = "Necesitas reforzar los temas de razonamiento en Cedecenter.";
+                msg.className = "text-lg font-bold p-4 rounded-lg mb-8 bg-red-100 text-red-800 border border-red-200";
+            }
+
+            // Generate Detailed Review
+            reviewListEl.innerHTML = '';
+            quizData.forEach((item, i) => {
+                const isCorrect = userAnswers[i] === item.a;
+                const row = document.createElement('div');
+                row.className = `p-6 rounded-xl border-2 mb-4 ${isCorrect ? 'correct-row border-green-100' : 'incorrect-row border-red-100'}`;
+                row.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <span class="text-xs font-black uppercase text-gray-500 tracking-tighter">Pregunta ${i+1} • ${item.cat}</span>
+                        <span class="px-3 py-1 rounded-full text-xs font-black shadow-sm ${isCorrect ? 'bg-green-500 text-white' : 'bg-red-500 text-white'}">
+                            ${isCorrect ? '✓ CORRECTA' : '✗ INCORRECTA'}
+                        </span>
+                    </div>
+                    <p class="font-bold text-gray-800 text-lg mb-4">${item.q}</p>
+                    <div class="flex flex-col md:flex-row gap-4 bg-white/50 p-3 rounded-lg">
+                        <div class="flex-1">
+                            <span class="text-xs font-bold text-gray-400 block uppercase mb-1">Tu elección:</span>
+                            <span class="${isCorrect ? 'text-green-700' : 'text-red-700'} font-bold">${item.o[userAnswers[i]] || 'Sin respuesta'}</span>
+                        </div>
+                        <div class="flex-1 border-l-0 md:border-l-2 md:pl-4 border-gray-100">
+                            <span class="text-xs font-bold text-gray-400 block uppercase mb-1">Respuesta correcta:</span>
+                            <span class="text-blue-800 font-black">${item.o[item.a]}</span>
+                        </div>
+                    </div>
+                `;
+                reviewListEl.appendChild(row);
+            });
+
+            // Procesar MathJax en la revisión
+            if (window.MathJax) {
+                MathJax.typesetPromise();
+            }
+        }
+
+        window.onload = () => {
+            startTimer();
+            loadQuestion();
+        };
+    </script>
+</body>
+</html>
